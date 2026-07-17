@@ -1,0 +1,17 @@
+{
+  "name": "dont-fall-bro",
+  "version": "1.0.0",
+  "description": "Don't Fall Bro - HTML5 Game",
+  "homepage": "https://dont-falla-bro.onrender.com",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

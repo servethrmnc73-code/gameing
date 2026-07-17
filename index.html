@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, orientation=portrait">
+<title>Don't Fall Bro</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7c3aed">
+<!-- SEO & Social Sharing -->
+<meta property="og:title" content="Don't Fall Bro">
+<meta property="og:description" content="Engellerden kaç, altınları topla ve rekor kır!">
+<meta property="og:url" content="https://dont-falla-bro.onrender.com">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{overflow:hidden;background:#0a0a1a;font-family:'Outfit',Arial,sans-serif;color:#fff;text-align:center;user-select:none}
+canvas#game{display:block;position:absolute;top:0;left:0;width:100%;height:100%}
+#ui{position:absolute;top:10px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;background:rgba(5,5,20,0.65);backdrop-filter:blur(12px);padding:7px 18px;border-radius:30px;border:1px solid rgba(0,242,255,0.4);box-shadow:0 0 15px rgba(0,242,255,0.2);opacity:0;transition:opacity .4s;z-index:10;white-space:nowrap}
+#ui.show{opacity:1}
+#pauseBtn{position:absolute;top:10px;right:14px;width:40px;height:40px;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:50%;color:#fff;font-size:17px;cursor:pointer;z-index:15;opacity:0;transition:opacity .4s;display:flex;align-items:center;justify-content:center}
+#pauseBtn.show{opacity:1}
+/* Ability Button */
+#abilBtn{position:absolute;bottom:24px;right:20px;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.2);background:rgba(0,0,0,.5);backdrop-filter:blur(8px);cursor:pointer;z-index:15;opacity:0;transition:opacity .4s,transform .15s,border-color .3s,box-shadow .3s;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;overflow:hidden}
+#abilBtn.show{opacity:1}
+#abilBtn.ready{border-color:#ffff33;box-shadow:0 0 25px rgba(255,255,51,0.6);animation:pulse 1s infinite}
+#abilBtn:active{transform:scale(.9)}
+#abilBtn .f-key{position:absolute;top:3px;left:4px;font-size:9px;font-weight:900;color:rgba(255,255,255,.55);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:4px;padding:1px 4px;line-height:1.3;letter-spacing:.5px;font-family:monospace;pointer-events:none;transition:color .3s,background .3s}
+#abilBtn.ready .f-key{color:rgba(255,255,51,.9);background:rgba(255,255,51,.12);border-color:rgba(255,255,51,.4)}
+#abilBar{position:absolute;bottom:0;left:0;width:100%;height:4px;background:rgba(255,255,255,.1)}
+#abilFill{height:100%;width:0%;background:linear-gradient(90deg,#bf00ff,#ffff33);transition:width .3s}
+@keyframes pulse{0%,100%{box-shadow:0 0 20px rgba(250,204,21,.3)}50%{box-shadow:0 0 30px rgba(250,204,21,.6)}}
+/* Boost HUD */
+#boostHud{position:absolute;top:46px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:10;opacity:0;transition:opacity .3s}
+#boostHud.show{opacity:1}
+.boost-pill{background:rgba(0,0,0,.5);backdrop-filter:blur(8px);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:600;border:1px solid rgba(255,255,255,.1);white-space:nowrap}
+
+/* ═══ XP BAR ═══ */
+#xpBarWrap{position:absolute;top:68px;left:50%;transform:translateX(-50%);width:280px;z-index:12;opacity:0;transition:opacity .4s;pointer-events:none}
+#xpBarWrap.show{opacity:1}
+#xpLevelBadge{display:inline-block;background:linear-gradient(135deg,#ffff33,#ff9f00);color:#000;font-size:11px;font-weight:800;padding:2px 10px;border-radius:12px;margin-bottom:3px;box-shadow:0 0 16px rgba(255,255,51,0.5),inset 0 1px 0 rgba(255,255,255,.4);text-shadow:0 1px 0 rgba(255,255,255,.3)}
+#xpBarOuter{width:100%;height:16px;background:rgba(0,0,0,.6);border-radius:10px;border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 2px 6px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);position:relative;overflow:hidden}
+#xpBarInner{height:100%;width:0%;border-radius:10px;background:linear-gradient(90deg,#bf00ff,#e0aaff,#ffff33);box-shadow:0 0 15px rgba(191,0,255,0.6),inset 0 1px 0 rgba(255,255,255,.3);transition:width .4s ease-out;position:relative}
+#xpBarInner::after{content:'';position:absolute;top:0;left:0;right:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.25),transparent);border-radius:10px 10px 0 0}
+@keyframes xpShine{0%{left:-100%}100%{left:200%}}
+#xpBarShine{position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);animation:xpShine 2s infinite;pointer-events:none}
+#xpText{font-size:9px;font-weight:700;color:rgba(255,255,255,.6);margin-top:2px}
+
+/* ═══ DIAMOND COUNTER ═══ */
+#diamondHud{position:absolute;top:10px;left:14px;background:rgba(0,0,0,.5);backdrop-filter:blur(10px);padding:4px 12px;border-radius:20px;border:1px solid rgba(96,165,250,.2);font-size:12px;font-weight:700;color:#60a5fa;z-index:12;opacity:0;transition:opacity .4s;display:flex;align-items:center;gap:5px}
+#diamondHud.show{opacity:1}
+#diamondHud .gem{font-size:16px;filter:drop-shadow(0 0 4px #3b82f6)}
+
+/* ═══ LEVEL NOTIFICATION ═══ */
+#levelNotif{position:fixed;top:60px;left:50%;transform:translateX(-50%) scale(0.7);background:linear-gradient(135deg,rgba(124,58,237,.9),rgba(59,130,246,.9));backdrop-filter:blur(16px);border:2px solid rgba(255,255,255,.2);border-radius:18px;padding:14px 32px;z-index:55;opacity:0;pointer-events:none;transition:opacity .5s,transform .5s cubic-bezier(.34,1.56,.64,1);box-shadow:0 8px 40px rgba(124,58,237,.5),0 0 60px rgba(59,130,246,.3);text-align:center;min-width:260px}
+#levelNotif.show{opacity:1;transform:translateX(-50%) scale(1)}
+#levelNotif .ln-icon{font-size:36px;margin-bottom:4px}
+#levelNotif .ln-title{font-size:18px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+#levelNotif .ln-sub{font-size:11px;color:rgba(255,255,255,.7);margin-top:2px}
+
+/* ═══ PORTAL OVERLAY ═══ */
+#portalOverlay{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;transition:opacity .3s}
+#portalOverlay.active{opacity:1}
+#portalCanvas{width:100%;height:100%}
+
+  /* AUTH CONTAINER (TOP-RIGHT) */
+  #authContainer {
+    position: fixed;
+    top: 15px;
+    right: 15px;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    font-family: 'Outfit', sans-serif;
+  }
+  #authBtn {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    padding: 8px 16px;
+    color: #fff;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  }
+  #authBtn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(250, 204, 21, 0.2);
+    border-color: rgba(250, 204, 21, 0.5);
+  }
+  #authBtn img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #444;
+  }
+  #authMsg {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.8);
+    background: rgba(255, 68, 68, 0.15);
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(-5px);
+    transition: all 0.3s ease;
+    pointer-events: none;
+    border: 1px solid rgba(255, 68, 68, 0.3);
+  }
+  #authMsg.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+/* Overlays */
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:20;background:rgba(2,2,10,0.4);backdrop-filter:blur(8px);transition:opacity .35s}
+.ov.hidden{opacity:0;pointer-events:none}
+/* Panels */
+.pn{background:rgba(8,8,25,0.72);border:1px solid rgba(0,242,255,0.5);backdrop-filter:blur(24px);border-radius:24px;padding:24px 28px 18px;width:380px;max-width:94vw;max-height:90vh;overflow-y:auto;box-shadow:0 0 30px rgba(0,242,255,0.25),inset 0 1px 0 rgba(255,255,255,0.1);animation:pi .25s ease-out}
+.pn::-webkit-scrollbar{width:4px}.pn::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px}
+@keyframes pi{from{transform:translateY(12px) scale(.98);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+.pn h1{font-size:26px;font-weight:800;background:linear-gradient(135deg,#a78bfa,#60a5fa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px}
+.pn h2{font-size:17px;font-weight:700;margin-bottom:4px}
+.sub{font-size:10px;color:rgba(255,255,255,.3);margin-bottom:12px}
+.sr{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:rgba(255,255,255,.04);border-radius:10px;margin-bottom:5px;font-size:12px}
+.sr .l{color:rgba(255,255,255,.5)}.sr .v{font-weight:700;color:#facc15}
+#funMsg{margin-top:6px;font-size:13px;min-height:18px;color:rgba(255,255,255,.55)}
+#recMsg{font-size:15px;color:#facc15;font-weight:700;min-height:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:11px 0;font-size:14px;font-weight:700;font-family:'Outfit',Arial,sans-serif;border:none;border-radius:13px;cursor:pointer;transition:transform .15s,box-shadow .2s;margin-top:6px;text-transform:uppercase;letter-spacing:1px}
+.btn:active{transform:scale(.96)}
+.bp{background:linear-gradient(135deg,#bf00ff,#00d2ff);color:#fff;box-shadow:0 0 20px rgba(191,0,255,0.5)}
+.bp:hover{box-shadow:0 0 30px rgba(191,0,255,0.7);transform:translateY(-1px)}
+.bs2{background:rgba(255,255,255,.07);color:rgba(255,255,255,.9);border:1px solid rgba(0,242,255,0.3);box-shadow:0 0 10px rgba(0,242,255,0.1)}
+.bs2:hover{background:rgba(255,255,255,.12);color:#fff;box-shadow:0 0 15px rgba(0,242,255,0.2)}
+.br{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.br .btn{margin-top:0;flex:1;min-width:90px}
+/* Settings items */
+.si{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:11px}
+.si:last-child{border-bottom:none}.si .sl{color:rgba(255,255,255,.55)}
+.tg{position:relative;width:40px;height:22px;background:rgba(255,255,255,.12);border-radius:11px;cursor:pointer;transition:background .25s;flex-shrink:0}
+.tg.on{background:#7c3aed}
+.tg::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;background:#fff;border-radius:50%;transition:transform .25s}
+.tg.on::after{transform:translateX(18px)}
+.ds{display:flex;gap:3px;flex-wrap:wrap}
+.db{padding:3px 8px;font-size:9px;font-weight:600;font-family:'Outfit',sans-serif;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:rgba(255,255,255,.4);border-radius:7px;cursor:pointer;transition:all .2s}
+.db:hover{background:rgba(255,255,255,.1);color:#fff}
+.db.active{background:linear-gradient(135deg,#7c3aed,#3b82f6);color:#fff;border-color:transparent}
+.bd{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.2);padding:6px 0;font-size:10px;margin-top:6px;width:100%;font-weight:600;font-family:'Outfit',sans-serif;border-radius:9px;cursor:pointer}
+/* Shop grid */
+.sg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.cc{background:rgba(255,255,255,.03);border:2px solid rgba(255,255,255,.06);border-radius:14px;padding:6px 4px 5px;cursor:pointer;transition:all .2s;text-align:center;position:relative}
+.cc:hover{background:rgba(255,255,255,.07);transform:translateY(-2px)}
+.cc.sel{border-color:#7c3aed;background:rgba(124,58,237,.1);box-shadow:0 0 14px rgba(124,58,237,.2)}
+.cc.lk{opacity:.45;cursor:not-allowed}.cc.lk:hover{transform:none}
+.cc canvas{width:52px;height:52px;display:block;margin:0 auto 3px}
+.cn{font-size:9px;font-weight:600;color:rgba(255,255,255,.75)}
+.cr{font-size:8px;color:rgba(255,255,255,.3)}
+.price-tag{font-size:8px;color:#facc15;font-weight:700}
+/* Char detail */
+.char-detail{margin-top:10px;padding:12px;background:rgba(255,255,255,.03);border-radius:14px;border:1px solid rgba(255,255,255,.06);text-align:center}
+.char-detail canvas{width:80px;height:80px;display:block;margin:0 auto 8px}
+.char-detail .cd-name{font-size:14px;font-weight:700;margin-bottom:2px}
+.char-detail .cd-abil{font-size:11px;color:#facc15;margin-bottom:2px}
+.char-detail .cd-desc{font-size:10px;color:rgba(255,255,255,.45);line-height:1.4}
+/* Notif */
+#notif{position:fixed;top:55px;right:-300px;background:rgba(12,12,30,.9);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 20px;z-index:50;transition:right .5s cubic-bezier(.34,1.56,.64,1),opacity .4s;opacity:0;pointer-events:none;min-width:190px;box-shadow:0 6px 28px rgba(0,0,0,.5)}
+#notif.show{right:20px;opacity:1}
+#notif .nt{font-size:13px;font-weight:700;color:#facc15}
+#notif .nb{font-size:10px;color:rgba(255,255,255,.5)}
+/* Close btn */
+.close-btn{position:absolute;top:12px;right:14px;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.5);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.close-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+/* Lang grid */
+.lang-grid{display:flex;flex-wrap:wrap;gap:3px;max-height:120px;overflow-y:auto}
+/* Leaderboard Button Stylish & Animated */
+#leadBtn{background:linear-gradient(135deg,#ffff33,#ff9f00);color:#000;box-shadow:0 0 20px rgba(255,255,51,0.5);border:none;margin-top:12px;position:relative;overflow:hidden;z-index:1}
+#leadBtn::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:conic-gradient(transparent,rgba(255,255,255,0.6),transparent 30%);animation:rotateGlow 4s linear infinite;z-index:-1}
+@keyframes rotateGlow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+#leadBtn:hover{transform:scale(1.02) translateY(-2px);box-shadow:0 0 35px rgba(255,255,51,0.7)}
+/* Portrait Lock */
+#portraitLock{display:none;position:fixed;inset:0;background:#050510;z-index:99999;color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:18px;font-weight:700;}
+@media screen and (orientation: landscape) and (max-height: 600px) {
+  #portraitLock{display:flex;}
+}
+@keyframes tiltPhone{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+
+/* ═══ CONTINUE / AD PANEL ═══ */
+.continue-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:30;background:rgba(2,2,15,0.55);backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .5s cubic-bezier(.4,0,.2,1)}
+.continue-ov.show{opacity:1;pointer-events:all}
+.continue-pn{background:rgba(12,8,35,0.82);border:2px solid transparent;backdrop-filter:blur(28px);border-radius:28px;padding:28px 32px 22px;width:360px;max-width:92vw;box-shadow:0 0 50px rgba(191,0,255,0.3),0 0 100px rgba(0,210,255,0.15),inset 0 1px 0 rgba(255,255,255,0.12);position:relative;overflow:hidden;transform:translateY(20px) scale(.95);transition:transform .45s cubic-bezier(.34,1.56,.64,1);text-align:center}
+.continue-ov.show .continue-pn{transform:translateY(0) scale(1)}
+/* Animated gradient border */
+.continue-pn::before{content:'';position:absolute;inset:-2px;border-radius:30px;background:linear-gradient(135deg,#bf00ff,#00d2ff,#ffff33,#ff6b6b,#bf00ff);background-size:400% 400%;animation:continueGlow 3s ease infinite;z-index:-1}
+@keyframes continueGlow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.continue-pn::after{content:'';position:absolute;inset:2px;border-radius:26px;background:rgba(12,8,35,0.92);z-index:-1}
+.continue-icon{font-size:52px;margin-bottom:8px;animation:continueFloat 2s ease-in-out infinite}
+@keyframes continueFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.08)}}
+.continue-title{font-size:22px;font-weight:800;background:linear-gradient(135deg,#ff6b6b,#ffff33,#00d2ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px;text-shadow:none}
+.continue-sub{font-size:12px;color:rgba(255,255,255,.45);margin-bottom:16px}
+.continue-score{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);padding:6px 18px;border-radius:14px;margin-bottom:18px;font-size:14px;font-weight:700;color:#facc15;border:1px solid rgba(250,204,21,.15)}
+.btn-ad{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 0;font-size:15px;font-weight:800;font-family:'Outfit',Arial,sans-serif;border:none;border-radius:16px;cursor:pointer;transition:transform .15s,box-shadow .25s;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;background:linear-gradient(135deg,#22c55e,#10b981,#059669);color:#fff;box-shadow:0 0 25px rgba(34,197,94,0.4),0 4px 20px rgba(0,0,0,.3);position:relative;overflow:hidden}
+.btn-ad::before{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);animation:btnShine 2.5s infinite}
+@keyframes btnShine{0%{left:-100%}100%{left:200%}}
+.btn-ad:hover{transform:translateY(-2px);box-shadow:0 0 40px rgba(34,197,94,0.6),0 6px 28px rgba(0,0,0,.4)}
+.btn-ad:active{transform:scale(.96)}
+.btn-no{display:flex;align-items:center;justify-content:center;width:100%;padding:11px 0;font-size:13px;font-weight:600;font-family:'Outfit',Arial,sans-serif;border:1px solid rgba(255,255,255,.1);border-radius:14px;cursor:pointer;background:rgba(255,255,255,.05);color:rgba(255,255,255,.5);transition:all .2s;text-transform:uppercase;letter-spacing:.5px}
+.btn-no:hover{background:rgba(255,255,255,.1);color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.2)}
+.btn-no:active{transform:scale(.96)}
+
+/* ═══ CELEBRATION PANEL ═══ */
+#celebOv{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:60;background:rgba(2,2,15,0.7);backdrop-filter:blur(18px);opacity:0;pointer-events:none;transition:opacity .6s cubic-bezier(.4,0,.2,1)}
+#celebOv.show{opacity:1;pointer-events:all}
+#celebPn{background:rgba(12,8,35,0.88);border:2px solid transparent;backdrop-filter:blur(28px);border-radius:28px;padding:30px 28px 24px;width:380px;max-width:92vw;box-shadow:0 0 60px rgba(255,215,0,0.35),0 0 120px rgba(124,58,237,0.2),inset 0 1px 0 rgba(255,255,255,0.15);position:relative;overflow:hidden;transform:translateY(30px) scale(.9);transition:transform .55s cubic-bezier(.34,1.56,.64,1);text-align:center}
+#celebOv.show #celebPn{transform:translateY(0) scale(1)}
+#celebPn::before{content:'';position:absolute;inset:-2px;border-radius:30px;background:linear-gradient(135deg,#ffd700,#ff6b6b,#7c3aed,#00d2ff,#22c55e,#ffd700);background-size:600% 600%;animation:celebGlow 4s ease infinite;z-index:-1}
+@keyframes celebGlow{0%{background-position:0% 50%}25%{background-position:50% 100%}50%{background-position:100% 50%}75%{background-position:50% 0%}100%{background-position:0% 50%}}
+#celebPn::after{content:'';position:absolute;inset:2px;border-radius:26px;background:rgba(12,8,35,0.94);z-index:-1}
+.celeb-trophy{font-size:64px;margin-bottom:10px;animation:celebFloat 2.5s ease-in-out infinite}
+@keyframes celebFloat{0%,100%{transform:translateY(0) scale(1) rotate(-3deg)}50%{transform:translateY(-12px) scale(1.1) rotate(3deg)}}
+.celeb-title{font-size:22px;font-weight:900;background:linear-gradient(135deg,#ffd700,#ffff33,#fbbf24,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:12px;line-height:1.3}
+.celeb-msg{font-size:13px;color:rgba(255,255,255,.75);line-height:1.6;margin-bottom:20px;padding:0 6px}
+.celeb-stars{font-size:24px;margin-bottom:14px;letter-spacing:6px}
+#celebOkBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 0;font-size:16px;font-weight:800;font-family:'Outfit',Arial,sans-serif;border:none;border-radius:16px;cursor:pointer;transition:transform .15s,box-shadow .25s;text-transform:uppercase;letter-spacing:1.5px;background:linear-gradient(135deg,#fbbf24,#f59e0b,#d97706);color:#fff;box-shadow:0 0 30px rgba(251,191,36,0.4),0 4px 20px rgba(0,0,0,.3);position:relative;overflow:hidden}
+#celebOkBtn::before{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);animation:btnShine 2s infinite}
+#celebOkBtn:hover{transform:translateY(-2px);box-shadow:0 0 50px rgba(251,191,36,0.6),0 6px 30px rgba(0,0,0,.4)}
+#celebOkBtn:active{transform:scale(.96)}
+#celebConfCanvas{position:absolute;inset:0;pointer-events:none;z-index:1}
+</style>
+</head>
+<body>
+<div id="portraitLock">
+  <div style="font-size:48px;margin-bottom:12px;animation:tiltPhone 2s infinite ease-in-out">📱</div>
+  <p>Lütfen Cihazınızı Dikey Tutun</p>
+  <p style="font-size:13px;color:rgba(255,255,255,0.5);margin-top:6px;font-weight:400">Please rotate your device to portrait mode.</p>
+</div>
+<div id="ui"></div>
+<button id="pauseBtn">⏸</button>
+<div id="boostHud"></div>
+<div id="abilBtn"><span class="f-key">F</span><span id="abilEmoji">⚡</span><div id="abilBar"><div id="abilFill"></div></div></div>
+<div id="notif"><div class="nt" id="nT"></div><div class="nb" id="nB"></div></div>
+
+<!-- XP BAR -->
+<div id="xpBarWrap">
+  <div id="xpLevelBadge">LV 1</div>
+  <div id="xpBarOuter">
+    <div id="xpBarInner"><div id="xpBarShine"></div></div>
+  </div>
+  <div id="xpText">0 / 50 XP</div>
+</div>
+
+<!-- DIAMOND COUNTER -->
+<div id="diamondHud">
+  <span class="gem">💎</span>
+  <span id="diamondCount">0</span>
+</div>
+
+<!-- LEVEL NOTIFICATION -->
+<div id="levelNotif">
+  <div class="ln-icon" id="lnIcon">🌟</div>
+  <div class="ln-title" id="lnTitle">Yeni Level!</div>
+  <div class="ln-sub" id="lnSub"></div>
+</div>
+
+<!-- AUTH FLOAT -->
+<div id="authContainer">
+  <button id="authBtn">
+    <span id="authIcon">🔑</span>
+    <span id="authText">Giriş Yap</span>
+  </button>
+  <div id="authMsg">Skorunu kaydetmek için giriş yap!</div>
+</div>
+
+<!-- PORTAL OVERLAY -->
+<div id="portalOverlay">
+  <canvas id="portalCanvas"></canvas>
+</div>
+
+<!-- CONTINUE / AD PANEL -->
+<div class="continue-ov" id="continueOv">
+<div class="continue-pn">
+  <div class="continue-icon">🔥</div>
+  <div class="continue-title" id="contTitle">Devam etmek ister misin?</div>
+  <div class="continue-sub" id="contSub">Reklam izleyerek kaldığın yerden devam et!</div>
+  <div class="continue-score">⭐ <span id="contScore">0</span></div>
+  <button class="btn-ad" id="contAdBtn">🎬 <span id="contAdText">Reklam İzle</span></button>
+  <button class="btn-no" id="contNoBtn"><span id="contNoText">Hayır</span></button>
+</div>
+</div>
+
+<!-- CELEBRATION PANEL -->
+<div id="celebOv">
+  <canvas id="celebConfCanvas"></canvas>
+  <div id="celebPn">
+    <div class="celeb-trophy">🏆</div>
+    <div class="celeb-title" id="celebTitle">TEBRİKLER!</div>
+    <div class="celeb-stars">⭐🌟⭐🌟⭐</div>
+    <div class="celeb-msg" id="celebMsg">Tüm seviyeleri bitirdin!</div>
+    <button id="celebOkBtn"><span id="celebOkText">TAMAM</span></button>
+  </div>
+</div>
+
+<!-- MENU -->
+<div class="ov" id="menuOv">
+<div class="pn" id="mP">
+  <h1>Don't Fall Bro</h1>
+  <p class="sub" id="subT"></p>
+  <div class="sr"><span class="l" id="lHS"></span><span class="v" id="hs">0</span></div>
+  <div class="sr"><span class="l" id="lLS"></span><span class="v" id="ls">-</span></div>
+  <div class="sr"><span class="l" id="lGd"></span><span class="v" id="gD">0</span></div>
+  <div id="menuDiamondHud" style="display:none;text-align:center;margin:6px 0;font-size:13px;font-weight:700;color:#60a5fa">💎 <span id="menuDiamondCount">0</span></div>
+  <button class="btn" id="leadBtn">🏆 <span id="lLB">Leaderboard</span></button>
+  <p id="recMsg"></p><p id="funMsg"></p>
+  <button class="btn bp" id="startBtn"></button>
+  <div style="display:flex;justify-content:center;align-items:center;margin-top:12px;margin-bottom:5px;gap:10px;">
+    <span id="lblLevelMode" style="font-size:12px;font-weight:700;color:#7c3aed;text-shadow:0 0 8px rgba(124,58,237,0.8);transition:all 0.3s;">Level Mod</span>
+    <div class="tg on" id="modeTg" style="box-shadow:0 0 10px rgba(124,58,237,0.4);border:1px solid rgba(124,58,237,0.5);"></div>
+    <span id="lblFreeMode" style="font-size:12px;font-weight:700;color:rgba(255,255,255,0.4);transition:all 0.3s;">Serbest Mod</span>
+  </div>
+  <div class="br">
+    <button class="btn bs2" id="shopBtn"></button>
+    <button class="btn bs2" id="setBtn">⚙️</button>
+  </div>
+</div>
+</div>
+
+<!-- SHOP (separate) -->
+<div class="ov hidden" id="shopOv">
+<div class="pn" style="position:relative;width:400px">
+  <button class="close-btn" id="shopClose">✕</button>
+  <h2 style="text-align:center" id="shopTit"></h2>
+  <p class="sub" style="text-align:center" id="shopSub"></p>
+  <div id="sTabs"></div>
+  <div class="sg" id="sG"></div>
+</div>
+</div>
+
+<!-- CHAR DETAIL MODAL -->
+<div class="ov hidden" id="charOv">
+<div class="pn" style="position:relative;width:400px;text-align:center">
+  <button class="close-btn" id="charClose">✕</button>
+  <h2 id="cNameH" style="margin-bottom:2px;font-size:22px"></h2>
+  <div id="cAbilH" style="font-size:12px;color:#facc15;margin-bottom:12px"></div>
+  
+  <div style="display:flex;justify-content:center;gap:15px;margin-bottom:12px">
+    <div id="cBaseBox" style="background:rgba(255,255,255,.04);padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.08);flex:1;cursor:pointer;transition:all 0.2s">
+      <div style="font-size:11px;color:rgba(255,255,255,.5);margin-bottom:5px" id="cBaseNameH">Klasik</div>
+      <canvas id="cBaseCv" width="80" height="80" style="display:block;margin:0 auto"></canvas>
+    </div>
+    <div id="cSkinBox" style="background:rgba(255,255,255,.04);padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.08);flex:1;position:relative;cursor:pointer;transition:all 0.2s">
+      <div style="font-size:11px;color:#facc15;margin-bottom:5px" id="cSkinNameH">Özel Skin</div>
+      <canvas id="cSkinCv" width="80" height="80" style="display:block;margin:0 auto"></canvas>
+      <div id="cSkinLock" style="position:absolute;inset:0;background:rgba(0,0,0,.6);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:32px;backdrop-filter:blur(3px);cursor:not-allowed;">🔒</div>
+    </div>
+  </div>
+  
+  <div style="background:rgba(255,255,255,.03);padding:12px;border-radius:12px;margin-bottom:14px;border:1px solid rgba(255,255,255,.05)">
+    <div style="font-size:12px;font-weight:700;color:#c084fc;margin-bottom:4px" id="cMsnH">📜 Görev</div>
+    <div id="cMissT" style="font-size:12px;color:rgba(255,255,255,.8)"></div>
+    <div id="cMissP" style="font-size:11px;color:#facc15;margin-top:6px;font-weight:700"></div>
+  </div>
+
+  <button class="btn bp" id="cActBtn" style="font-size:16px"></button>
+</div>
+</div>
+
+<!-- SETTINGS (separate) -->
+<div class="ov hidden" id="setOv">
+<div class="pn" style="position:relative;width:380px">
+  <button class="close-btn" id="setClose">✕</button>
+  <h2 style="text-align:center">⚙️</h2>
+  <p class="sub" style="text-align:center" id="setSubT"></p>
+  <div class="si"><span class="sl">🔊</span><div class="tg on" id="sndTg"></div></div>
+  <div class="si"><span class="sl" id="lDf"></span>
+    <div class="ds"><button class="db" data-diff="easy" id="dE"></button><button class="db active" data-diff="normal" id="dN"></button><button class="db" data-diff="hard" id="dH"></button></div>
+  </div>
+  <div class="si" style="flex-direction:column;align-items:flex-start;gap:6px">
+    <span class="sl" id="lLn">🌍</span>
+    <div class="lang-grid" id="langGrid"></div>
+  </div>
+  <button class="bd" id="resetBtn"></button>
+</div>
+</div>
+
+<!-- PAUSE -->
+<div class="ov hidden" id="pauseOv">
+<div class="pn" style="width:260px;padding:22px 26px 16px">
+  <h2 style="text-align:center;background:linear-gradient(135deg,#a78bfa,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-size:22px" id="pauseT"></h2>
+  <button class="btn bp" id="resBtn"></button>
+  <button class="btn bs2" id="pMenuBtn"></button>
+</div>
+</div>
+
+<canvas id="game"></canvas>
+<script src="game.js"></script>
+</body>
+</html>
